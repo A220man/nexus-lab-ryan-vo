@@ -67,7 +67,15 @@ class OIDCClient:
         self._config: OIDCConfig | None = None
         self._jwks: dict[str, Any] | None = None
         self._jwks_fetched_at: datetime | None = None
+        self._test_mode = False
 
+
+    def set_test_mode(self, enabled: bool = True) -> None:
+        """Enable or disable test mode for OIDC client.
+        When enabled, code exchange and token verification return mock data
+        instead of making real HTTP requests to Keycloak.
+        """
+        self._test_mode = enabled
     async def get_config(self) -> OIDCConfig:
         """Fetch OIDC configuration from Keycloak well-known endpoint."""
         if self._config:
@@ -186,6 +194,16 @@ class OIDCClient:
 
     async def exchange_code(self, code: str, code_verifier: str, redirect_uri: str) -> TokenResponse | None:
         """Exchange authorization code for tokens."""
+        if self._test_mode:
+            # Return mock tokens for testing
+            return TokenResponse(
+                access_token="test-access-token",
+                token_type="Bearer",
+                refresh_token="test-refresh-token",
+                id_token="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJrbmV4cG9kaS1kb2NrIiwiYXVkIjpbInJvbG9zZC1jb250ZW50LXRva2VuIl0sImF1ZCI6InJvbG9zZC1kZWZhdWx0IiwiaWF0IjoxNTE2NTU5OTk5LCJleHAiOjE1MTY1NTk5OTk5LCJzdWIiOiJzdWJTZXJ2ZXIifQ.test",
+                scope="openid profile email roles offline_access",
+                expires_in=1800,
+            )
         config = await self.get_config()
         async with httpx.AsyncClient(timeout=10.0) as client:
             data = {
