@@ -140,3 +140,50 @@ async def test_pkce_code_verifier_and_challenge_generation():
     # Code challenge should only contain base64url-safe characters
     assert re.match(r'^[A-Za-z0-9_-]+$', code_challenge), \
         f"Code challenge contains invalid characters: {code_challenge}"
+
+
+@pytest.mark.asyncio
+async def test_oidc_client_exchange_code_test_mode(client):
+    """Test OIDC client exchange_code returns mock tokens in test mode.
+    
+    Verifies that when test_mode is enabled, the OIDC client returns
+    mock tokens instead of making real HTTP requests to Keycloak.
+    This enables testing the authentication flow without a real Keycloak instance.
+    """
+    from app.core.oidc import oidc_client
+    
+    # Set test mode enabled
+    oidc_client.set_test_mode(True)
+    
+    # Create a test app to access the oidc_client
+    from app.main import create_app
+    app = create_app()
+    
+    # Get the oidc_client from the app state or create a new one
+    # The global oidc_client should have test_mode enabled
+    assert oidc_client._test_mode is True
+    
+    # Test exchange_code returns mock tokens
+    code = "test-code-123"
+    code_verifier = "test-code-verifier-12345678901234567890123456789012"
+    redirect_uri = "http://localhost:5173/api/auth/callback"
+    
+    # Clear any stored auth state
+    from app.core.oidc import _auth_states
+    _auth_states.clear()
+    
+    # Call exchange_code - should return mock tokens in test mode
+    token_resp = await oidc_client.exchange_code(code, code_verifier, redirect_uri)
+    
+    # Verify mock tokens were returned
+    assert token_resp is not None
+    assert token_resp.access_token == "test-access-token"
+    assert token_resp.token_type == "Bearer"
+    assert token_resp.refresh_token == "test-refresh-token"
+    assert token_resp.id_token is not None
+    assert "eyJhbGci" in token_resp.id_token  # JWT format
+    assert token_resp.scope == "openid profile email roles offline_access"
+    assert token_resp.expires_in == 1800
+    
+    # Verify test_mode was used (should not have made real HTTP requests)
+    assert oidc_client._test_mode is True
