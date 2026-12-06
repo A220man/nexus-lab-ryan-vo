@@ -10,7 +10,13 @@ from app.core.oidc import (
     create_demo_tokens,
     create_demo_user,
 )
-from app.core.security import TokenData, verify_token, create_access_token, create_refresh_token
+from app.core.security import (
+    TokenData,
+    verify_token,
+    create_access_token,
+    create_refresh_token,
+    get_current_user,
+)
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
@@ -183,7 +189,7 @@ async def refresh_token(request: RefreshRequest):
 
 
 @router.get("/me", response_model=UserInfoResponse)
-async def get_current_user(token_data: TokenData = Depends(verify_token)):
+async def get_current_user(token_data: TokenData = Depends(get_current_user)):
     """
     Get current authenticated user info.
     Requires valid access token.
