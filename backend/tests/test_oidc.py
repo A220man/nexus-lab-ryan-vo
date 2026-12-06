@@ -110,6 +110,33 @@ async def test_auth_refresh_demo_mode(client):
 
 
 @pytest.mark.asyncio
+async def test_auth_me_with_bearer_token(client):
+    """GET /auth/me must accept an Authorization: Bearer access token.
+
+    Regression: endpoint previously depended on verify_token (a query
+    parameter), so a Bearer token produced 422 instead of the user info.
+    """
+    tokens = await client.post("/api/auth/demo-tokens")
+    assert tokens.status_code == 200
+    access_token = tokens.json()["access_token"]
+
+    response = await client.get(
+        "/api/auth/me", headers={"Authorization": f"Bearer {access_token}"}
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["sub"]
+    assert "roles" in data
+
+
+@pytest.mark.asyncio
+async def test_auth_me_without_token_is_rejected(client):
+    """GET /auth/me without credentials must be rejected (401/403)."""
+    response = await client.get("/api/auth/me")
+    assert response.status_code in (401, 403)
+
+
+@pytest.mark.asyncio
 async def test_pkce_code_verifier_and_challenge_generation():
     """Test PKCE code verifier and challenge are correctly generated.
     
