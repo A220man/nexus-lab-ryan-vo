@@ -106,9 +106,7 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     """Get current authenticated user from access token."""
     settings = get_settings()
     
-    # Demo mode: return a demo user without requiring authentication
-    if settings.demo_mode:
-        return create_demo_user()
+    
     
     if not credentials:
         raise HTTPException(
@@ -131,8 +129,6 @@ async def get_current_user_optional(credentials: HTTPAuthorizationCredentials = 
     settings = get_settings()
     
     # Demo mode: return a demo user
-    if settings.demo_mode:
-        return create_demo_user()
     
     if not credentials:
         return None
