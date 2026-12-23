@@ -1,5 +1,5 @@
 from app.core.database import get_session as get_db
-from app.core.security import get_current_user, require_role, TokenData
+from app.core.security import get_current_user_optional, require_role, TokenData
 from app.models.session import Session, SessionStatus
 from app.services.session_service import (
     SessionCreate,
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/sessions", tags=["sessions"])
 async def create_session(
     data: SessionCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(get_current_user),
+    current_user: TokenData | None = Depends(get_current_user_optional),
 ):
     session = await SessionService.create(db, data)
     return SessionService._session_to_read(session)
@@ -31,7 +31,7 @@ async def list_sessions(
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(get_current_user),
+    current_user: TokenData | None = Depends(get_current_user_optional),
 ):
     sessions = await SessionService.list(
         db,
@@ -48,7 +48,7 @@ async def list_sessions(
 async def get_session(
     session_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(get_current_user),
+    current_user: TokenData | None = Depends(get_current_user_optional),
 ):
     import uuid
 
@@ -67,7 +67,7 @@ async def update_session(
     session_id: str,
     data: SessionUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(get_current_user),
+    current_user: TokenData | None = Depends(get_current_user_optional),
 ):
     import uuid
 
@@ -85,7 +85,7 @@ async def update_session(
 async def delete_session(
     session_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(require_role("operator")),
+    current_user: TokenData | None = Depends(get_current_user_optional),
 ):
     import uuid
 
