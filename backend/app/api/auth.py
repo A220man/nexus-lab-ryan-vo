@@ -235,4 +235,8 @@ async def auth_config():
         "keycloak_url": settings.keycloak_url,
         "keycloak_realm": settings.keycloak_realm,
         "keycloak_client_id": settings.keycloak_client_id,
+        "keycloak_auth_url": settings.keycloak_auth_url,
+        "keycloak_token_url": settings.keycloak_token_url,
+        "keycloak_userinfo_url": settings.keycloak_userinfo_url,
+        "keycloak_logout_url": settings.keycloak_logout_url,
     }
